@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Inventario Hospitalario</title>
+
+<style>
+
+/* ================================
+   FONDO ANIMADO DEL LOGIN (ONDAS)
+   ================================ */
+
+   
+body {
+    margin:0;
+    font-family: Arial;
+}
+
+#login {
+    width: 100%;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+
+    background-image: url("https://img.freepik.com/psd-premium/signo-fachada-maqueta-logotipo-plateado_45144-368.jpg?semt=ais_hybrid&w=740&q=80");
+background-size: cover;
+background-position: center;
+background-repeat: no-repeat;
+
+}
+
+@keyframes waves {
+    0% { background-position: 0 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0 50%; }
+}
+
+/* ================================
+   FONDO DEL MENÚ INTERACTIVO
+   ================================ */
+
+#menu {  background-image: url("https://i.pinimg.com/originals/a5/3a/18/a53a18d75c3e3e7bdd1e1cb8ad10ec5c.jpg");
+#menu {
+    min-height: 100vh;
+}
+}
+
+@keyframes colors {
+    0%{background-position:0% 50%}
+    50%{background-position:100% 50%}
+    100%{background-position:0% 50%}
+}
+
+.container {
+    background: rgba(255, 255, 255, 0.588);
+    padding: 20px;
+    border-radius: 15px;
+}
+
+/* Inputs y BOTONES BONITOS */
+input {
+    padding: 10px;
+    width: 95%;
+    margin-top: 7px;
+    border-radius: 8px;
+    border: 1px solid #bbb;
+}
+
+.btn {
+    padding: 10px;
+    margin-top: 10px;
+    width: 95%;
+    font-size: 16px;
+    border:none;
+    border-radius: 8px;
+    cursor:pointer;
+    background: #1a73e8;
+    color:white;
+    transition: 0.2s;
+}
+.btn:hover {
+    background: #0b57c2;
+}
+
+h2,h3{
+    color:#ff0000;
+}
+
+/* Caja de inventario */
+#inventario, #historial {
+    background: rgba(255,255,255,0.8);
+    margin-top: 10px;
+    padding: 10px;
+    border-radius: 10px;
+}
+
+</style>
+</head>
+
+<body>
+
+
+<!-- LOGIN -->
+<div id="login">
+    <h2>🔐 Ingresa la contraseña para entrar al sistema del hospital</h2>
+    <input type="password" id="pass" placeholder="Escribe la contraseña">
+    <br>
+    <button class="btn" onclick="validar()">Entrar</button>
+    <p id="error" style="color:yellow; display:none;">Contraseña incorrecta ❌</p>
+</div>
+
+
+<!-- SISTEMA -->
+<div id="menu">
+
+<div class="container">
+    <h2>🏥 Inventario Hospitalario</h2>
+
+    <input type="text" id="buscador" placeholder="🔎 Buscar producto..." oninput="buscarProducto()">
+
+    <h3>➕ Registrar producto</h3>
+    <input id="nombre" placeholder="Nombre del producto">
+    <input id="codigo" placeholder="Código del producto">
+    <input id="precio" type="number" placeholder="Precio de venta">
+    <input id="categoria" placeholder="Categoría">
+    <input id="cantidad" type="number" placeholder="Cantidad">
+    <button class="btn" onclick="registrar()">Registrar</button>
+    <p id="registroMsg" style="color:green; display:none;">✔ Producto registrado</p>
+
+    <h3>📦 Salida de producto</h3>
+    <input id="salidaNombre" placeholder="Nombre">
+    <input id="salidaCodigo" placeholder="Código">
+    <input id="salidaCat" placeholder="Categoría">
+    <input id="salidaCant" type="number" placeholder="Cantidad a retirar">
+    <button class="btn" onclick="salida()">Procesar salida</button>
+
+    <h3>📊 Ordenar por stock</h3>
+    <button class="btn" onclick="ordenar(1)">⬆ Mayor a menor</button>
+    <button class="btn" onclick="ordenar(0)">⬇ Menor a mayor</button>
+
+    <h3>🗑 Eliminar producto</h3>
+    <input id="elimNombre" placeholder="Nombre del producto">
+    <input id="elimCodigo" placeholder="Código del producto">
+    <button class="btn" onclick="eliminarProducto()">Eliminar</button>
+
+    <h3>📋 Mostrar inventario</h3>
+    <button class="btn" onclick="mostrarInventario()">Mostrar</button>
+    <div id="inventario"></div>
+
+    <h3>📘 Historial</h3>
+    <button class="btn" onclick="mostrarHistorial()">Mostrar historial</button>
+    <div id="historial"></div>
+
+    <h3>⚠ Eliminar TODO el inventario</h3>
+    <button class="btn" style="background:red;" onclick="eliminarTodo()">Eliminar todo</button>
+</div>
+
+</div>
+
+
+<script>
+function guardarEnSheet(producto, movimiento) {
+
+    fetch("https://script.google.com/macros/s/AKfycbxN7RisS2nAuWIdvOkmdhUZvJcXOcNN0d8ubToy9j8CqQkFdiLTKLBGqsxUPIO_TYn_Dg/exec", {
+        method: "POST",
+        body: JSON.stringify({
+            nombre: producto.nombre,
+            codigo: producto.codigo,
+            precio: producto.precio,
+            categoria: producto.categoria,
+            cantidad: producto.cantidad,
+            movimiento: movimiento
+        })
+    })
+    .then(r => console.log("Guardado en Excel"))
+    .catch(err => console.error(err));
+}
+
+let inventario = JSON.parse(localStorage.getItem("inventario")) || [];
+let historial  = JSON.parse(localStorage.getItem("historial"))  || [];
+
+function guardarDatos() {
+    localStorage.setItem("inventario", JSON.stringify(inventario));
+    localStorage.setItem("historial",  JSON.stringify(historial));
+}
+
+function validar() {
+    var pass = document.getElementById("pass").value;
+    if (pass === "8888") {
+        login.style.display = "none";
+        menu.style.display = "block";
+    } else {
+        error.style.display = "block";
+    }
+}
+
+function registrar() {
+    let producto = {
+        nombre: nombre.value,
+        codigo: codigo.value,
+        precio: precio.value,
+        categoria: categoria.value,
+        cantidad: parseInt(cantidad.value),
+        fecha: new Date().toISOString()
+    };
+
+    if (!producto.nombre || !producto.codigo) {
+        alert("Faltan datos");
+        return;
+    }
+
+    if (inventario.some(p => p.codigo === producto.codigo)) {
+        alert("Código repetido");
+        return;
+    }
+
+    inventario.push(producto);
+    historial.push({ accion: "entrada", producto, fecha: new Date().toISOString() });
+
+    guardarDatos();
+
+    registroMsg.style.display = "block";
+    setTimeout(()=>registroMsg.style.display="none",2000);
+guardarEnSheet(producto, "entrada");
+}
+
+function salida() {
+    let codigoSalida = salidaCodigo.value;
+    let cantSalida = parseInt(salidaCant.value);
+
+    let producto = inventario.find(p => p.codigo === codigoSalida);
+
+    if (!producto) return alert("Producto no encontrado");
+
+    if (producto.cantidad < cantSalida) return alert("Stock insuficiente");
+
+    producto.cantidad -= cantSalida;
+
+    historial.push({
+        accion: "salida",
+        producto,
+        cantidad: cantSalida,
+        fecha: new Date().toISOString()
+    });
+
+    guardarDatos();
+guardarEnSheet(producto, "salida");
+}
+
+function buscarProducto() {
+    let txt = buscador.value.toLowerCase();
+    let lista = inventario.filter(x => x.nombre.toLowerCase().includes(txt));
+    mostrar(lista);
+}
+
+function ordenar(tipo) {
+    inventario.sort((a,b) => tipo===1 ? b.cantidad - a.cantidad : a.cantidad - b.cantidad);
+    mostrarInventario();
+}
+
+function eliminarProducto() {
+    inventario = inventario.filter(p => p.codigo !== elimCodigo.value);
+    guardarDatos();
+    alert("Producto eliminado");
+}
+
+function mostrarInventario() { mostrar(inventario); }
+
+function mostrar(arr) {
+    inventarioDiv = document.getElementById("inventario");
+    inventarioDiv.innerHTML = "";
+
+    arr.forEach(x=>{
+        inventarioDiv.innerHTML += `
+            <div>🟦 <b>${x.nombre}</b> | Código: ${x.codigo} | Cat: ${x.categoria} | Stock: ${x.cantidad} | $${x.precio}</div>
+        `;
+    });
+}
+
+function mostrarHistorial() {
+    let cont = document.getElementById("historial");
+    cont.innerHTML = "";
+
+    historial.sort((a,b)=> new Date(b.fecha)-new Date(a.fecha));
+
+    historial.forEach(h=>{
+        cont.innerHTML += `
+            <div>📌 ${h.accion.toUpperCase()} - ${h.producto.nombre} (${new Date(h.fecha).toLocaleString()})</div>
+        `;
+    });
+}
+
+function eliminarTodo() {
+    if (confirm("¿Seguro de eliminar todo el inventario?")) {
+        inventario = [];
+        historial = [];
+        guardarDatos();
+        alert("Se eliminó todo");
+    }
+}
+
+</script>
+
+</body>
+</html>
